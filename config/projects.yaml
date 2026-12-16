@@ -1,0 +1,76 @@
+platform:
+  stuck_item_minutes: 60
+  stale_run_minutes: 30
+  default_max_retries: 2
+
+projects:
+  telegram:
+    display_name: "پروژه تلگرام"
+    output_dir: "output/telegram"
+    sources:
+      - id: "1001"
+        path: "data/sources/telegram/منبع-۱-کانال-مرجع.json"
+      - id: "1002"
+        path: "data/sources/telegram/منبع-۲-کانال-مرجع.json"
+    pipeline:
+      - stage: ingest
+        agent: ingest_telegram
+      - stage: validate_source
+        agent: validate_source
+        config:
+          allowed_references:
+            - "کنکور ۱۴۰۵ رسمی"
+            - "تیزهوشان و نمونه دولتی"
+            - "مرکز ارزشیابی آموزش و پرورش"
+      - stage: normalize
+        agent: normalize_text
+        config:
+          strip_channel_signatures: true
+      - stage: deduplicate
+        agent: deduplicate
+        config:
+          similarity_threshold: 0.88
+      - stage: format
+        agent: format_post
+        config:
+          summarize_threshold: 280
+          max_output_chars: 320
+          include_title: false
+      - stage: publish
+        agent: publish
+        human_gate: true
+
+  websites:
+    display_name: "پروژه سایت‌ها"
+    output_dir: "output/websites"
+    sources:
+      - id: "yjc_konkur"
+        path: "data/sources/websites/yjc_konkur.xml"
+      - id: "yjc_edu"
+        path: "data/sources/websites/yjc_edu.xml"
+      - id: "yjc_sci"
+        path: "data/sources/websites/yjc_sci.xml"
+      - id: "irib_edu"
+        path: "data/sources/websites/irib_edu.xml"
+    pipeline:
+      - stage: ingest
+        agent: ingest_rss
+      - stage: strip_html
+        agent: strip_html
+      - stage: normalize
+        agent: normalize_text
+        config:
+          strip_channel_signatures: false
+      - stage: deduplicate
+        agent: deduplicate
+        config:
+          similarity_threshold: 0.85
+      - stage: format
+        agent: format_post
+        config:
+          summarize_threshold: 280
+          max_output_chars: 360
+          include_title: true
+      - stage: publish
+        agent: publish
+        human_gate: true

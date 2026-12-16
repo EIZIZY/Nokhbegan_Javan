@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>کنسول پایش سکوی اجرای پروژه‌های چندایجنتی</title>
+  <style>
+    :root {
+      --bg-canvas: #F6F5F1;
+      --bg-card: #FFFFFF;
+      --bg-thead: #F1EFE9;
+      --bg-hover: #FAF9F6;
+      --border: #E4E2DA;
+      --text-primary: #171717;
+      --text-secondary: #57534E;
+      --text-muted: #78716C;
+      --ok-fg: #14532D;
+      --ok-bg: #DCFCE7;
+      --warn-fg: #78350F;
+      --warn-bg: #FEF3C7;
+      --err-fg: #7F1D1D;
+      --err-bg: #FEE2E2;
+      --run-fg: #1E3A8A;
+      --run-bg: #DBEAFE;
+      --neutral-fg: #374151;
+      --neutral-bg: #F3F4F6;
+      --radius: 8px;
+      --font-sans: "Vazirmatn", "IRANSans", "Segoe UI", Tahoma, sans-serif;
+      --font-mono: ui-monospace, Consolas, "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background-color: var(--bg-thead);
+      color: var(--text-primary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    .topnav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topnav-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topnav-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .topnav-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .topnav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .topnav-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .topnav-link:hover {
+      background-color: var(--bg-thead);
+      color: var(--text-primary);
+    }
+
+    .topnav-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px 14px;
+    }
+
+    .kpi-card.accent-run { border-top-color: var(--run-fg); }
+    .kpi-card.accent-neutral { border-top-color: var(--text-secondary); }
+    .kpi-card.accent-ok { border-top-color: var(--ok-fg); }
+    .kpi-card.accent-warn { border-top-color: var(--warn-fg); }
+    .kpi-card.accent-err { border-top-color: var(--err-fg); }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .section-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      overflow: hidden;
+      scroll-margin-top: 4.5rem;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg-card);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: block;
+    }
+
+    .section-body {
+      padding: 0;
+    }
+
+    .section-body-padded {
+      padding: 16px 18px;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow: auto;
+      container-type: inline-size;
+    }
+
+    .table-wrapper.table-scroll {
+      max-block-size: 420px;
+    }
+
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--run-fg);
+      outline-offset: -2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      font-size: 13px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: var(--bg-thead);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      color: var(--text-primary);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      line-height: 1.5;
+    }
+
+    .pill-ok { color: var(--ok-fg); background-color: var(--ok-bg); }
+    .pill-warn { color: var(--warn-fg); background-color: var(--warn-bg); }
+    .pill-err { color: var(--err-fg); background-color: var(--err-bg); }
+    .pill-run { color: var(--run-fg); background-color: var(--run-bg); }
+    .pill-neutral { color: var(--neutral-fg); background-color: var(--neutral-bg); }
+
+    .empty-state {
+      padding: 22px 18px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Section 3: Visual Pipeline Stepper */
+    .project-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      overflow: hidden;
+      background-color: var(--bg-card);
+    }
+
+    .project-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .project-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      background-color: var(--bg-thead);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .project-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .project-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .pipeline-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg-card);
+    }
+
+    .stage-node {
+      min-width: 108px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background-color: var(--bg-hover);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stage-node.has-items {
+      border-color: var(--run-fg);
+      background-color: var(--bg-card);
+    }
+
+    .stage-node-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      direction: ltr;
+      text-align: right;
+    }
+
+    .stage-node-count {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .stage-arrow {
+      color: var(--text-muted);
+      font-size: 16px;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .project-outcomes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background-color: var(--bg-card);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .outcome-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Filter Bars & Accessible Tabs */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-pill {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .filter-pill:hover {
+      background-color: var(--bg-thead);
+      color: var(--text-primary);
+    }
+
+    .filter-pill.active {
+      background-color: var(--text-primary);
+      color: var(--bg-card);
+      border-color: var(--text-primary);
+    }
+
+    .tablist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 18px;
+      background-color: var(--bg-card);
+    }
+
+    .tab-btn {
+      position: relative;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--text-primary);
+    }
+
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 0;
+      block-size: 2px;
+      background-color: var(--text-primary);
+    }
+
+    /* Operator Toolbar & 2-step Workflow Box */
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .workflow-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      background-color: var(--bg-hover);
+    }
+
+    .workflow-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .workflow-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      min-width: 240px;
+    }
+
+    .search-input:focus {
+      outline: 2px solid var(--run-fg);
+      outline-offset: 1px;
+    }
+
+    .cmd-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .copy-btn {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .copy-btn:hover {
+      background-color: var(--bg-thead);
+      color: var(--text-primary);
+    }
+
+    .show-more-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-hover);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .toggle-btn {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .toggle-btn:hover {
+      background-color: var(--bg-thead);
+    }
+
+    details.sub-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-top: 12px;
+      background-color: var(--bg-card);
+      overflow: hidden;
+    }
+
+    details.sub-details > summary {
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background-color: var(--bg-thead);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    details.sub-details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .preview-cell {
+      max-width: 300px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .msg-cell {
+      max-width: 360px;
+      word-break: break-word;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <nav class="topnav" aria-label="ناوبری اصلی کنسول">
+    <div class="topnav-inner">
+      <div class="topnav-brand">
+        <h1 class="topnav-title">کنسول پایش سکوی چندایجنتی</h1>
+      </div>
+      <div class="topnav-links">
+        <a class="topnav-link" href="#section-running">در حال اجرا</a>
+        <a class="topnav-link" href="#section-latest-runs">آخرین اجراها</a>
+        <a class="topnav-link" href="#section-pipeline">خط لوله</a>
+        <a class="topnav-link" href="#section-errors">خطاها</a>
+        <a class="topnav-link" href="#section-stuck-waiting">تأیید و توقف</a>
+        <a class="topnav-link" href="#section-bugs">دفتر باگ</a>
+        <a class="topnav-link" href="#section-agents">ایجنت‌ها</a>
+        <a class="topnav-link" href="#section-approvals">تأییدها</a>
+      </div>
+      <div class="topnav-meta">
+        <span>به‌روزرسانی: <span dir="ltr" class="mono num">2026-12-16 08:59:28 UTC</span></span>
+        <span>توقف قلم: <span dir="ltr" class="mono num">60m</span></span>
+        <span>توقف اجرا: <span dir="ltr" class="mono num">30m</span></span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="kpi-grid" aria-label="شاخص‌های کلیدی">
+      <div class="kpi-card accent-run">
+        <div class="kpi-label">در حال اجرا</div>
+        <div class="kpi-value num">0</div>
+      </div>
+      <div class="kpi-card accent-neutral">
+        <div class="kpi-label">کل اقلام</div>
+        <div class="kpi-value num">106</div>
+      </div>
+      <div class="kpi-card accent-ok">
+        <div class="kpi-label">منتشرشده</div>
+        <div class="kpi-value num">10</div>
+      </div>
+      <div class="kpi-card accent-warn">
+        <div class="kpi-label">در انتظار تأیید</div>
+        <div class="kpi-value num">86</div>
+      </div>
+      <div class="kpi-card accent-err">
+        <div class="kpi-label">اقلام ردشده</div>
+        <div class="kpi-value num">4</div>
+      </div>
+      <div class="kpi-card accent-err">
+        <div class="kpi-label">باگ‌های باز</div>
+        <div class="kpi-value num">2</div>
+      </div>
+    </section>
+
+    <!-- 1. Running Now -->
+    <section class="section-card" id="section-running">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۱. در حال اجرا</h2>
+          <span class="section-desc">اجراهای فعال با وضعیت در حال اجرا</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="empty-state">در حال حاضر هیچ اجرایی در جریان نیست.</div>
+      </div>
+    </section>
+
+    <!-- 2. Latest Runs per (project, agent) -->
+    <section class="section-card" id="section-latest-runs">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۲. آخرین اجرای هر ترکیب ایجنت و پروژه</h2>
+          <span class="section-desc">خلاصه آخرین نتیجه ثبت‌شده برای هر جفت پروژه و ایجنت</span>
+        </div>
+        <div class="filter-pills" id="latest-runs-filters" role="group" aria-label="فیلتر پروژه آخرین اجراها">
+          <button type="button" class="filter-pill active" data-runs-project="all">همه</button>
+          <button type="button" class="filter-pill" data-runs-project="telegram">telegram</button>
+          <button type="button" class="filter-pill" data-runs-project="websites">websites</button>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول آخرین اجراها">
+          <table>
+            <thead>
+              <tr>
+                <th>پروژه</th>
+                <th>ایجنت</th>
+                <th>مرحله</th>
+                <th>وضعیت</th>
+                <th>پردازش / موفق / خطا</th>
+                <th>تلاش</th>
+                <th>مدت (ms)</th>
+                <th>زمان</th>
+              </tr>
+            </thead>
+            <tbody id="latest-runs-body">
+              <tr data-run-project="telegram">
+                <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">5 / 5 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">47</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:28</span></td>
+              </tr>
+              <tr data-run-project="telegram">
+                <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                <td><span dir="ltr" class="mono">format_post</span></td>
+                <td><span dir="ltr" class="mono">format</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">4</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+              <tr data-run-project="telegram">
+                <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                <td><span dir="ltr" class="mono">deduplicate</span></td>
+                <td><span dir="ltr" class="mono">deduplicate</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">4</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+              <tr data-run-project="telegram">
+                <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                <td><span dir="ltr" class="mono">normalize_text</span></td>
+                <td><span dir="ltr" class="mono">normalize</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">4</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+              <tr data-run-project="telegram">
+                <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                <td><span dir="ltr" class="mono">validate_source</span></td>
+                <td><span dir="ltr" class="mono">validate_source</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">4</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+              <tr data-run-project="telegram">
+                <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                <td><span dir="ltr" class="mono">ingest_telegram</span></td>
+                <td><span dir="ltr" class="mono">ingest</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">13</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+              <tr data-run-project="websites">
+                <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">5 / 5 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">47</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:28</span></td>
+              </tr>
+              <tr data-run-project="websites">
+                <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                <td><span dir="ltr" class="mono">format_post</span></td>
+                <td><span dir="ltr" class="mono">format</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">4</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+              <tr data-run-project="websites">
+                <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                <td><span dir="ltr" class="mono">deduplicate</span></td>
+                <td><span dir="ltr" class="mono">deduplicate</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">4</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+              <tr data-run-project="websites">
+                <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                <td><span dir="ltr" class="mono">normalize_text</span></td>
+                <td><span dir="ltr" class="mono">normalize</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">4</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+              <tr data-run-project="websites">
+                <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                <td><span dir="ltr" class="mono">strip_html</span></td>
+                <td><span dir="ltr" class="mono">strip_html</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">5</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+              <tr data-run-project="websites">
+                <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                <td><span dir="ltr" class="mono">ingest_rss</span></td>
+                <td><span dir="ltr" class="mono">ingest</span></td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0 / 0 / 0</td>
+                <td class="num">1</td>
+                <td><span dir="ltr" class="mono num">90</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:15</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Project Pipeline Breakdown -->
+    <section class="section-card" id="section-pipeline">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۳. وضعیت اقلام هر پروژه</h2>
+          <span class="section-desc">نمای مرحله‌به‌مرحله صف اقلام فعال و تفکیک وضعیت‌های نهایی</span>
+        </div>
+      </div>
+      <div class="section-body-padded">
+          <div class="project-card">
+            <div class="project-card-head">
+              <div class="project-title-group">
+                <span class="project-name">پروژه تلگرام</span>
+                <span dir="ltr" class="mono">telegram</span>
+              </div>
+              <span class="muted num">مجموع اقلام: 10</span>
+            </div>
+            <div class="pipeline-flow" aria-label="جریان مراحل telegram">
+                <div class="stage-node ">
+                  <span class="stage-node-name">ingest</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node ">
+                  <span class="stage-node-name">validate_source</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node ">
+                  <span class="stage-node-name">normalize</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node ">
+                  <span class="stage-node-name">deduplicate</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node ">
+                  <span class="stage-node-name">format</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node ">
+                  <span class="stage-node-name">publish</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+            </div>
+            <div class="project-outcomes">
+              <span class="outcome-item">در انتظار تأیید: <span class="pill pill-warn num">0</span></span>
+              <span class="outcome-item">تأییدشده: <span class="pill pill-run num">0</span></span>
+              <span class="outcome-item">منتشرشده: <span class="pill pill-ok num">5</span></span>
+              <span class="outcome-item">تکراری: <span class="pill pill-neutral num">1</span></span>
+              <span class="outcome-item">ردشده: <span class="pill pill-err num">4</span></span>
+            </div>
+          </div>
+          <div class="project-card">
+            <div class="project-card-head">
+              <div class="project-title-group">
+                <span class="project-name">پروژه سایت‌ها</span>
+                <span dir="ltr" class="mono">websites</span>
+              </div>
+              <span class="muted num">مجموع اقلام: 96</span>
+            </div>
+            <div class="pipeline-flow" aria-label="جریان مراحل websites">
+                <div class="stage-node ">
+                  <span class="stage-node-name">ingest</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node ">
+                  <span class="stage-node-name">strip_html</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node ">
+                  <span class="stage-node-name">normalize</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node ">
+                  <span class="stage-node-name">deduplicate</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node ">
+                  <span class="stage-node-name">format</span>
+                  <span class="stage-node-count num">0</span>
+                </div>
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                <div class="stage-node has-items">
+                  <span class="stage-node-name">publish</span>
+                  <span class="stage-node-count num">86</span>
+                </div>
+            </div>
+            <div class="project-outcomes">
+              <span class="outcome-item">در انتظار تأیید: <span class="pill pill-warn num">86</span></span>
+              <span class="outcome-item">تأییدشده: <span class="pill pill-run num">0</span></span>
+              <span class="outcome-item">منتشرشده: <span class="pill pill-ok num">5</span></span>
+              <span class="outcome-item">تکراری: <span class="pill pill-neutral num">5</span></span>
+              <span class="outcome-item">ردشده: <span class="pill pill-err num">0</span></span>
+            </div>
+          </div>
+      </div>
+    </section>
+
+    <!-- 4. Last 10 Errors -->
+    <section class="section-card" id="section-errors">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۴. ده خطای آخر</h2>
+          <span class="section-desc">آخرین خطاهای ثبت‌شده در اجراها و پردازش اقلام</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول ده خطای آخر">
+          <table>
+            <thead>
+              <tr>
+                <th>زمان</th>
+                <th>پروژه</th>
+                <th>ایجنت</th>
+                <th>مرحله</th>
+                <th>شناسه قلم</th>
+                <th>کد خطا</th>
+                <th>پیام</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:12</span></td>
+                <td><span dir="ltr" class="mono">telegram</span></td>
+                <td><span dir="ltr" class="mono">validate_source</span></td>
+                <td><span dir="ltr" class="mono">validate_source</span></td>
+                <td>
+                  <code dir="ltr">telegram:1002:204</code>
+                </td>
+                <td><span dir="ltr" class="mono">untrusted_source</span></td>
+                <td class="msg-cell">مرجع نامعتبر: اطلاعیه‌های داغ آزمون</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:12</span></td>
+                <td><span dir="ltr" class="mono">telegram</span></td>
+                <td><span dir="ltr" class="mono">validate_source</span></td>
+                <td><span dir="ltr" class="mono">validate_source</span></td>
+                <td>
+                  <code dir="ltr">telegram:1001:104</code>
+                </td>
+                <td><span dir="ltr" class="mono">untrusted_source</span></td>
+                <td class="msg-cell">مرجع نامعتبر: اخبار فوری کنکور</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:12</span></td>
+                <td><span dir="ltr" class="mono">telegram</span></td>
+                <td><span dir="ltr" class="mono">ingest_telegram</span></td>
+                <td><span dir="ltr" class="mono">ingest</span></td>
+                <td>
+                  <code dir="ltr">telegram:1002:203</code>
+                </td>
+                <td><span dir="ltr" class="mono">empty_text</span></td>
+                <td class="msg-cell">پیام فاقد متن قابل انتشار است</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:12</span></td>
+                <td><span dir="ltr" class="mono">telegram</span></td>
+                <td><span dir="ltr" class="mono">ingest_telegram</span></td>
+                <td><span dir="ltr" class="mono">ingest</span></td>
+                <td>
+                  <code dir="ltr">telegram:1001:103</code>
+                </td>
+                <td><span dir="ltr" class="mono">empty_text</span></td>
+                <td class="msg-cell">پیام فاقد متن قابل انتشار است</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Stuck & Waiting -->
+    <section class="section-card" id="section-stuck-waiting">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۵. موارد گیرکرده و در انتظار</h2>
+          <span class="section-desc">اقلام در انتظار تأیید انسانی (86)، اقلام متوقف‌شده و اجراهای معطل</span>
+        </div>
+      </div>
+      <div class="section-body-padded">
+        <div class="workflow-grid">
+          <div class="workflow-box">
+            <div class="workflow-box-head">
+              <span>گردش کار تأیید و انتشار — پروژه سایت‌ها</span>
+              <span class="pill pill-warn num">86 در انتظار</span>
+            </div>
+            <div class="workflow-step">
+              <span>۱. تأیید گروهی:</span>
+              <div class="cmd-group">
+                <code dir="ltr">python -m src.cli approve --project websites --all-waiting</code>
+                <button type="button" class="copy-btn" data-copy="python -m src.cli approve --project websites --all-waiting">کپی</button>
+              </div>
+            </div>
+            <div class="workflow-step">
+              <span>۲. انتشار خروجی:</span>
+              <div class="cmd-group">
+                <code dir="ltr">python -m src.cli run-stage --project websites --stage publish</code>
+                <button type="button" class="copy-btn" data-copy="python -m src.cli run-stage --project websites --stage publish">کپی</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="filter-pills" id="waiting-project-filters" role="group" aria-label="فیلتر پروژه اقلام در انتظار">
+            <button type="button" class="filter-pill active" data-waiting-project="all">همه (86)</button>
+            <button type="button" class="filter-pill" data-waiting-project="websites">websites</button>
+          </div>
+          <input
+            type="search"
+            id="waiting-search-input"
+            class="search-input"
+            placeholder="جستجو در شناسه یا عنوان..."
+            aria-label="جستجو در شناسه یا عنوان اقلام در انتظار"
+          >
+        </div>
+
+        <div class="table-wrapper table-scroll" tabindex="0" role="region" aria-label="جدول اقلام در انتظار تأیید">
+          <table>
+            <thead>
+              <tr>
+                <th>شناسه قلم</th>
+                <th>پروژه</th>
+                <th>پیش‌نمایش عنوان / متن</th>
+                <th>مرحله</th>
+                <th>زمان ورود</th>
+                <th>دستور تأیید</th>
+              </tr>
+            </thead>
+            <tbody id="waiting-items-body">
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5898131 ممنوعیت ساخت مدارس جدید بدون مناسب‌سازی برای معلولان"
+              >
+                <td><code dir="ltr">websites:irib_edu:5898131</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">ممنوعیت ساخت مدارس جدید بدون مناسب‌سازی برای معلولان</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5898131</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5898131">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5898294 امکان مناسب‌سازی بخش عمده مدارس در یک برنامه یک‌ساله"
+              >
+                <td><code dir="ltr">websites:irib_edu:5898294</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">امکان مناسب‌سازی بخش عمده مدارس در یک برنامه یک‌ساله</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5898294</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5898294">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5898340 اصلاح آیین‌نامه آموزش فراگیر دانش‌آموزان دارای نیاز‌های ویژه"
+              >
+                <td><code dir="ltr">websites:irib_edu:5898340</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">اصلاح آیین‌نامه آموزش فراگیر دانش‌آموزان دارای نیاز‌های ویژه</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5898340</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5898340">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5898415 ثبت ۵۲۰ هزار اعتراض نسبت به نمرات امتحان نهایی"
+              >
+                <td><code dir="ltr">websites:irib_edu:5898415</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">ثبت ۵۲۰ هزار اعتراض نسبت به نمرات امتحان نهایی</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5898415</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5898415">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5898516 تاکید بر اجرای طرح «مسجد، مدرسه، محله‌محور»"
+              >
+                <td><code dir="ltr">websites:irib_edu:5898516</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">تاکید بر اجرای طرح «مسجد، مدرسه، محله‌محور»</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5898516</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5898516">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5898799 آغاز فرآیند داوری طرح‌ها جشنواره جوان خوارزمی از ۱۶ شهریور"
+              >
+                <td><code dir="ltr">websites:irib_edu:5898799</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">آغاز فرآیند داوری طرح‌ها جشنواره جوان خوارزمی از ۱۶ شهریور</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5898799</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5898799">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5898802 اردوی ملی دانش‌آموزان عشایر کشور آغاز شد"
+              >
+                <td><code dir="ltr">websites:irib_edu:5898802</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">اردوی ملی دانش‌آموزان عشایر کشور آغاز شد</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5898802</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5898802">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5898891 ترمیم امتحانات نهایی فقط در خردادماه"
+              >
+                <td><code dir="ltr">websites:irib_edu:5898891</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">ترمیم امتحانات نهایی فقط در خردادماه</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5898891</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5898891">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5898902 الکامپ؛ فرصتی برای اتصال استعداد دانش‌آموزی و فناوری"
+              >
+                <td><code dir="ltr">websites:irib_edu:5898902</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">الکامپ؛ فرصتی برای اتصال استعداد دانش‌آموزی و فناوری</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5898902</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5898902">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5899091 تأکید بر نهادینه سازی مفهوم صلح پایدار در نظام تعلیم و تربیت"
+              >
+                <td><code dir="ltr">websites:irib_edu:5899091</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">تأکید بر نهادینه سازی مفهوم صلح پایدار در نظام تعلیم و تربیت</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5899091</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5899091">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5899156 برگزیدکان جشنواره افق‌های نو بازوی توانمند نظام آموزشی هستند"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5899156</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">برگزیدکان جشنواره افق‌های نو بازوی توانمند نظام آموزشی هستند</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5899156</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5899156">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5899167 چرخش از کتاب‌محوری به برنامه‌محوری در مدارس"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5899167</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">چرخش از کتاب‌محوری به برنامه‌محوری در مدارس</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5899167</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5899167">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5899198 ابلاغ مصوبه جدید آزمون سراسری ۱۴۰۵ توسط رئیس‌جمهور"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5899198</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">ابلاغ مصوبه جدید آزمون سراسری ۱۴۰۵ توسط رئیس‌جمهور</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5899198</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5899198">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5899199 تاکید بر نقش بی‌بدیل ملت ایران در معادلات جهانی"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5899199</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">تاکید بر نقش بی‌بدیل ملت ایران در معادلات جهانی</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5899199</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5899199">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5899902 گردهمایی معاونان پرورشی و فرهنگی سراسر کشور"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5899902</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">گردهمایی معاونان پرورشی و فرهنگی سراسر کشور</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5899902</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5899902">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5899924 مدرسه می‌تواند قلب تپنده هر محله باشد"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5899924</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">مدرسه می‌تواند قلب تپنده هر محله باشد</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5899924</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5899924">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900083 صیانت از دوره کودکی، نیازمند نظارت مؤثر و پیشگیری هوشمندانه"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900083</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">صیانت از دوره کودکی، نیازمند نظارت مؤثر و پیشگیری هوشمندانه</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900083</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900083">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900096 معلم؛ معمار تمدن نوین اسلامی است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900096</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">معلم؛ معمار تمدن نوین اسلامی است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900096</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900096">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900120 مدیریت تحولی؛ رویکرد جدید سمپاد برای مواجهه با زیست‌بوم آموزشی"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900120</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">مدیریت تحولی؛ رویکرد جدید سمپاد برای مواجهه با زیست‌بوم آموزشی</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900120</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900120">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900126 جبران کمبودمعلم در سال تحصیلی جدید از طریق جذب نیرو‌های حق‌التدریس"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900126</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">جبران کمبودمعلم در سال تحصیلی جدید از طریق جذب نیرو‌های حق‌التدریس</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900126</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900126">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900132 عدالت آموزشی با حفظ کرامت دانش‌آموزان برقرار می‌شود"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900132</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">عدالت آموزشی با حفظ کرامت دانش‌آموزان برقرار می‌شود</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900132</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900132">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900185 مدرسه؛ کانون پیشرفت محله با محوریت مسجد است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900185</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">مدرسه؛ کانون پیشرفت محله با محوریت مسجد است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900185</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900185">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900712 معوقات رتبه بندی فرهنگیان پرداخت شد"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900712</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">معوقات رتبه بندی فرهنگیان پرداخت شد</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900712</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900712">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900746 وزیر آموزش و پرورش وارد استان قم شد"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900746</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">وزیر آموزش و پرورش وارد استان قم شد</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900746</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900746">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900749 جایزه ادبی شهید محمدحسین حدادیان، به نیمه راه رسید"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900749</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">جایزه ادبی شهید محمدحسین حدادیان، به نیمه راه رسید</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900749</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900749">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900917 توسعه و ترویج فرهنگ اقامه نماز در مدارس"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900917</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">توسعه و ترویج فرهنگ اقامه نماز در مدارس</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900917</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900917">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5900925 طرح «محله‌محوری» گامی موثر برای ارتقای نقش‌آفرینی اجتماعی دانش‌آموزان"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5900925</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">طرح «محله‌محوری» گامی موثر برای ارتقای نقش‌آفرینی اجتماعی دانش‌آموزان</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5900925</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5900925">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901009 حرکت به سمت مدارس آینده برآمده از فناوری‌های نوین"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901009</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">حرکت به سمت مدارس آینده برآمده از فناوری‌های نوین</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901009</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901009">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901023 بازگشت ۴۰ هزار بازمانده از تحصیل به کلاس درس"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901023</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">بازگشت ۴۰ هزار بازمانده از تحصیل به کلاس درس</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901023</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901023">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901084 رونمایی از پوستر رویداد ملی دانش‌آموزی «نو+میدان»"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901084</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">رونمایی از پوستر رویداد ملی دانش‌آموزی «نو+میدان»</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901084</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901084">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901182 آمادگی روحی و معنوی دانش‌آموزان؛ فرصتی طلایی برای آغاز سال تحصیلی جدید"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901182</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">آمادگی روحی و معنوی دانش‌آموزان؛ فرصتی طلایی برای آغاز سال تحصیلی جدید</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901182</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901182">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901188 کشور با کمبود ۳۰۰ هزار معلم مواجه است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901188</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">کشور با کمبود ۳۰۰ هزار معلم مواجه است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901188</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901188">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901215 صنعت چاپ در نظام آموزشی کشور، شریان حیاتی تعلیم و تربیت است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901215</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">صنعت چاپ در نظام آموزشی کشور، شریان حیاتی تعلیم و تربیت است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901215</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901215">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901251 پخش مستند «پیش از پرواز»؛ از شبکه آموزش سیما"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901251</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">پخش مستند «پیش از پرواز»؛ از شبکه آموزش سیما</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901251</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901251">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901308 روز اول مهر؛ روز یادمان شهدای دانش‌آموز و احترام به پرچم و پرچم‌گردانی است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901308</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">روز اول مهر؛ روز یادمان شهدای دانش‌آموز و احترام به پرچم و پرچم‌گردانی است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901308</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901308">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901443 غربالگری بیش از ۱۳ میلیون دانش‌آموز در طرح نماد"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901443</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">غربالگری بیش از ۱۳ میلیون دانش‌آموز در طرح نماد</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901443</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901443">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901461 برگزاری برنامه‌های بازگشایی مدارس با رویکردی حماسی و پرشور"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901461</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">برگزاری برنامه‌های بازگشایی مدارس با رویکردی حماسی و پرشور</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901461</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901461">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901467 برپایی نماز جماعت از نخستین روز بازگشایی مدارس در سراسر کشور"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901467</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">برپایی نماز جماعت از نخستین روز بازگشایی مدارس در سراسر کشور</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901467</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901467">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:irib_edu:5901476 امیدآفرینی یکی از مهم‌ترین مأموریت‌های تربیتی است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:irib_edu:5901476</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">امیدآفرینی یکی از مهم‌ترین مأموریت‌های تربیتی است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:irib_edu:5901476</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:irib_edu:5901476">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9157714 کاظمی: مدرسه کانون اصلی شکل‌گیری فرهنگ پژوهش است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9157714</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">کاظمی: مدرسه کانون اصلی شکل‌گیری فرهنگ پژوهش است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9157714</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9157714">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9157775 کاظمی: در حال تدوین ساختار جدید برای ارتقای کارایی وزارتخانه هستیم"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9157775</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">کاظمی: در حال تدوین ساختار جدید برای ارتقای کارایی وزارتخانه هستیم</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9157775</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9157775">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9157841 احتمال تداوم تعطیلی مدارس حداکثر تا دو هفته"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9157841</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">احتمال تداوم تعطیلی مدارس حداکثر تا دو هفته</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9157841</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9157841">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158227 بیش از ۱۴ میلیون دانش‌آموز تحت پوشش بیمه حوادث قرار گرفتند"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158227</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">بیش از ۱۴ میلیون دانش‌آموز تحت پوشش بیمه حوادث قرار گرفتند</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158227</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158227">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158315 فعالیت ۷ هزار بانوی خیر در مسیر توسعه زیرساخت‌های آموزشی کشور"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158315</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">فعالیت ۷ هزار بانوی خیر در مسیر توسعه زیرساخت‌های آموزشی کشور</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158315</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158315">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158331 مدارس غیردولتی نیز مشمول مصوبات تعطیلی بوده و با متخلفان برخورد می‌شود"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158331</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">مدارس غیردولتی نیز مشمول مصوبات تعطیلی بوده و با متخلفان برخورد می‌شود</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158331</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158331">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158441 احداث بیش از ۹۵ درصد مدارس استان خراسان جنوبی با مشارکت خیرین"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158441</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">احداث بیش از ۹۵ درصد مدارس استان خراسان جنوبی با مشارکت خیرین</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158441</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158441">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158451 ساخت بیش از ۲۵ هزار کلاس درس در سراسر کشور با حمایت خیرین"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158451</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">ساخت بیش از ۲۵ هزار کلاس درس در سراسر کشور با حمایت خیرین</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158451</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158451">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158502 احداث مدارس در نقاط محروم خراسان جنوبی، گامی در جهت امیدآفرینی است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158502</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">احداث مدارس در نقاط محروم خراسان جنوبی، گامی در جهت امیدآفرینی است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158502</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158502">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158547 امتحانات مدارس حضوری برگزار می‌شود"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158547</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">امتحانات مدارس حضوری برگزار می‌شود</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158547</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158547">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158680 مبنای امتحانات دی دانش‌آموزان بر حضوری است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158680</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">مبنای امتحانات دی دانش‌آموزان بر حضوری است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158680</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158680">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158798 اعلام آمار‌های دقیق ابتلای دانش‌آموزان به آنفلوآنزا بر عهده وزارت بهداشت است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158798</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">اعلام آمار‌های دقیق ابتلای دانش‌آموزان به آنفلوآنزا بر عهده وزارت بهداشت است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158798</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158798">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158824 کمبود ۹ هزار معلم تربیت‌بدنی در آموزش و پرورش"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158824</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">کمبود ۹ هزار معلم تربیت‌بدنی در آموزش و پرورش</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158824</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158824">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158834 آغاز پیش‌ثبت‌نام اعتکاف دانش‌آموزی در سامانه نورینو"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158834</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">آغاز پیش‌ثبت‌نام اعتکاف دانش‌آموزی در سامانه نورینو</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158834</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158834">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158837 امتحانات نیمسال اول دانش‌آموزان با اولویت حضوری برگزار می‌شود"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158837</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">امتحانات نیمسال اول دانش‌آموزان با اولویت حضوری برگزار می‌شود</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158837</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158837">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158905 از ظرفیت صندوق مدارس غیردولتی برای حمایت از معلمان استفاده می‌شود"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158905</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">از ظرفیت صندوق مدارس غیردولتی برای حمایت از معلمان استفاده می‌شود</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158905</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158905">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9158981 اختصاص ۳۰۰ میلیارد تومان برای توسعه تجهیزات حرفه‌آموزی دانش‌آموزان استثنایی"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9158981</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">اختصاص ۳۰۰ میلیارد تومان برای توسعه تجهیزات حرفه‌آموزی دانش‌آموزان استثنایی</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9158981</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9158981">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9159233 تغییر برنامه‌های درسی مدارس از کتاب‌محوری به برنامه‌محوری"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9159233</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">تغییر برنامه‌های درسی مدارس از کتاب‌محوری به برنامه‌محوری</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9159233</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9159233">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_edu:9159236 مهلت ارسال آثار به پنجاه‌وپنجمین دوره جشنواره بین‌المللی فیلم رشد تمدید شد"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_edu:9159236</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">مهلت ارسال آثار به پنجاه‌وپنجمین دوره جشنواره بین‌المللی فیلم رشد تمدید شد</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_edu:9159236</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_edu:9159236">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9157814 ارزش ۲۰ هزار میلیارد دلاری ذخایر نفتی ایران در گرو سرمایه‌گذاری فناورانه"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9157814</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">ارزش ۲۰ هزار میلیارد دلاری ذخایر نفتی ایران در گرو سرمایه‌گذاری فناورانه</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9157814</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9157814">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9157882 کلاس‌های دانشگاه الزهرا تا پایان ترم مجازی شد"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9157882</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">کلاس‌های دانشگاه الزهرا تا پایان ترم مجازی شد</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9157882</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9157882">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9157887 زمان آزمون‌های هماهنگ کشوری پایه دوازدهم مشخص شد"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9157887</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">زمان آزمون‌های هماهنگ کشوری پایه دوازدهم مشخص شد</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9157887</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9157887">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9157968 رئیس دانشگاه الزهرا: آماده جذب مساعدت‌های نهادی برای اسکان دانشجویان دختر هستیم"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9157968</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">رئیس دانشگاه الزهرا: آماده جذب مساعدت‌های نهادی برای اسکان دانشجویان دختر هستیم</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9157968</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9157968">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9157972 اطلاعیه وزارت علوم درباره نحوه فعالیت آموزشی و ظرفیت خوابگاه‌های دانشجویی"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9157972</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">اطلاعیه وزارت علوم درباره نحوه فعالیت آموزشی و ظرفیت خوابگاه‌های دانشجویی</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9157972</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9157972">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9158066 پژوهش، رکن اصلی تقویت امنیت ملی و توسعه کشور است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9158066</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">پژوهش، رکن اصلی تقویت امنیت ملی و توسعه کشور است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9158066</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9158066">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9158085 هدف‌گذاری برای ایجاد ۳۰۰ آزمایشگاه تحقیقاتی تا سال آینده"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9158085</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">هدف‌گذاری برای ایجاد ۳۰۰ آزمایشگاه تحقیقاتی تا سال آینده</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9158085</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9158085">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9158111 نتایج پژوهش‌ها نباید دستوری یا تحمیلی باشد/ تامین معاش، پیش‌شرط آزادی پژوهش و کرامت محققان است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9158111</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">نتایج پژوهش‌ها نباید دستوری یا تحمیلی باشد/ تامین معاش، پیش‌شرط آزادی پژوهش و کرامت محققان است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9158111</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9158111">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9158157 شیوه برگزاری امتحانات در حال بررسی است"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9158157</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">شیوه برگزاری امتحانات در حال بررسی است</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9158157</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9158157">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9158489 فعالیت‌های پژوهشی و فناورانه جهاد دانشگاهی تهران در جهت تقویت امنیت غذایی"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9158489</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">فعالیت‌های پژوهشی و فناورانه جهاد دانشگاهی تهران در جهت تقویت امنیت غذایی</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9158489</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9158489">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9158545 تکذیب خبر مجازی شدن ترم آینده دانشگاه‌ها"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9158545</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">تکذیب خبر مجازی شدن ترم آینده دانشگاه‌ها</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9158545</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9158545">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9158690 هک کلاه سفید؛ ابزاری برای شناسایی شکاف‌های امنیتی و ارتقای سطح پدافند سایبری"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9158690</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">هک کلاه سفید؛ ابزاری برای شناسایی شکاف‌های امنیتی و ارتقای سطح پدافند سایبری</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9158690</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9158690">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9158863 مقابله با آلودگی گاز متان با استفاده از سیستم‌های بیوگاز در دامداری‌ها"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9158863</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">مقابله با آلودگی گاز متان با استفاده از سیستم‌های بیوگاز در دامداری‌ها</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9158863</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9158863">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_konkur:9158960 افزایش ۵۰۰ برابری بهره‌وری استفاده از اراضی در سیستم‌های هیدروپونیک تولید خوراک دام"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_konkur:9158960</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">افزایش ۵۰۰ برابری بهره‌وری استفاده از اراضی در سیستم‌های هیدروپونیک تولید خوراک دام</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_konkur:9158960</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_konkur:9158960">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9158928 دیجیتال‌سازی بیمارستان سینا در آینده‌ای نزدیک"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9158928</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">دیجیتال‌سازی بیمارستان سینا در آینده‌ای نزدیک</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9158928</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9158928">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9158930 انتشار پستی مرموز در «ایکس» در مورد قطع اینترنت جهانی"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9158930</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">انتشار پستی مرموز در «ایکس» در مورد قطع اینترنت جهانی</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9158930</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9158930">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9158943 آیا بیهوشی عمومی، طول عمر فرد را کاهش می‌دهد؟"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9158943</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">آیا بیهوشی عمومی، طول عمر فرد را کاهش می‌دهد؟</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9158943</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9158943">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159024 فضاپیمای ماه‌نشین ناسا به یک مرحله جدید مجهز شد"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159024</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">فضاپیمای ماه‌نشین ناسا به یک مرحله جدید مجهز شد</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159024</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159024">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159026 ابتلای ۴۰ درصد از افراد جامعه به کبد چرب + فیلم"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159026</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">ابتلای ۴۰ درصد از افراد جامعه به کبد چرب + فیلم</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159026</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159026">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159030 هشدار متخصصان درباره موج خطرناک کلاهبرداری‌های اینترنتی در سال ۲۰۲۷"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159030</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">هشدار متخصصان درباره موج خطرناک کلاهبرداری‌های اینترنتی در سال ۲۰۲۷</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159030</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159030">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159037 آزمون‌های ساده خانگی برای تشخیص نشانه‌های افت حافظه"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159037</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">آزمون‌های ساده خانگی برای تشخیص نشانه‌های افت حافظه</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159037</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159037">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159044 مشاهده یک زبانه خورشیدی عظیم بر روی خورشید"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159044</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">مشاهده یک زبانه خورشیدی عظیم بر روی خورشید</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159044</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159044">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159127 دکتر حجت: مسئولیت تامین امنیت سایبری دستگاه‌ها بر عهده بالاترین مقام دستگاه است/ وزارت جهاد کشاورزی امنیت…"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159127</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">دکتر حجت: مسئولیت تامین امنیت سایبری دستگاه‌ها بر عهده بالاترین مقام دستگاه است/ وزارت جهاد کشاورزی امنیت…</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159127</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159127">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159171 غریب آبادی: تحریم‌های ظالمانه حوزه سلامت سبب بروز مشکلات متعدد می‌شود"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159171</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">غریب آبادی: تحریم‌های ظالمانه حوزه سلامت سبب بروز مشکلات متعدد می‌شود</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159171</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159171">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159199 راه‌اندازی دوره دکترای دیپلماسی سلامت"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159199</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">راه‌اندازی دوره دکترای دیپلماسی سلامت</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159199</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159199">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159228 آسیب ۳۰۰ دستگاه آمبولانس در جنگ اخیر/ دیپلماسی سلامت سبب تولید علم و هم‌افزایی کشور‌ها می‌شود"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159228</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">آسیب ۳۰۰ دستگاه آمبولانس در جنگ اخیر/ دیپلماسی سلامت سبب تولید علم و هم‌افزایی کشور‌ها می‌شود</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159228</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159228">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159231 روغن سیاه‌دانه: مزایا و خطرات احتمالی"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159231</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">روغن سیاه‌دانه: مزایا و خطرات احتمالی</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159231</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159231">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-waiting-row
+                data-project="websites"
+                data-search="websites:yjc_sci:9159235 ابداع روشی جدید برای بهبود پیش‌بینی طوفان‌های ژئومغناطیسی"
+class="waiting-extra" hidden="until-found"              >
+                <td><code dir="ltr">websites:yjc_sci:9159235</code></td>
+                <td><span dir="ltr" class="mono">websites</span></td>
+                <td class="preview-cell">ابداع روشی جدید برای بهبود پیش‌بینی طوفان‌های ژئومغناطیسی</td>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:14</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli approve websites:yjc_sci:9159235</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli approve websites:yjc_sci:9159235">کپی</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="show-more-bar" id="waiting-show-more-bar">
+          <span class="muted num" id="waiting-visible-summary">نمایش ۱۰ مورد اول از 86 مورد</span>
+          <button type="button" class="toggle-btn" id="waiting-show-more-btn" data-expanded="false">
+            نمایش همه (86 مورد)
+          </button>
+        </div>
+
+        <details class="sub-details" >
+          <summary>
+            <span>اقلام متوقف‌شده (&gt; <span class="num">60</span> دقیقه)</span>
+            <span class="pill pill-neutral num">0</span>
+          </summary>
+          <div class="empty-state">هیچ قلم متوقف‌شده‌ای بیش از آستانه وجود ندارد.</div>
+        </details>
+
+        <details class="sub-details" >
+          <summary>
+            <span>اجراهای معطل (&gt; <span class="num">30</span> دقیقه)</span>
+            <span class="pill pill-neutral num">0</span>
+          </summary>
+          <div class="empty-state">هیچ اجرای معطلی بیش از آستانه وجود ندارد.</div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 6. Bug Ledger -->
+    <section class="section-card" id="section-bugs">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۶. دفتر باگ</h2>
+          <span class="section-desc">گروه‌بندی خطاها بر اساس امضای قطعی ایجنت و نوع خطا</span>
+        </div>
+      </div>
+      <div class="tablist" role="tablist" aria-label="فیلتر وضعیت باگ">
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-bug-filter="all"
+        >همه (<span class="num">2</span>)</button>
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="true"
+          data-bug-filter="open"
+        >باز (<span class="num">2</span>)</button>
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-bug-filter="seen"
+        >دیده‌شده (<span class="num">0</span>)</button>
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-bug-filter="resolved"
+        >برطرف‌شده (<span class="num">0</span>)</button>
+      </div>
+      <div class="section-body">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول دفتر باگ">
+          <table>
+            <thead>
+              <tr>
+                <th>امضای باگ</th>
+                <th>ایجنت</th>
+                <th>پروژه‌ها و دامنه</th>
+                <th>رخداد</th>
+                <th>اقلام درگیر</th>
+                <th>آخرین مشاهده</th>
+                <th>وضعیت</th>
+                <th>بازگردانی هدفمند</th>
+              </tr>
+            </thead>
+            <tbody id="bug-ledger-body">
+              <tr
+                data-bug-status="open"
+              >
+                <td><code dir="ltr">validate_source:untrusted_source</code></td>
+                <td><span dir="ltr" class="mono">validate_source</span></td>
+                <td>
+                  <div class="chip-list">
+                    <span class="pill pill-warn">تک‌پروژه‌ای — اشکال داده</span>
+                    <span dir="ltr" class="mono">telegram</span>
+                  </div>
+                </td>
+                <td class="num">2</td>
+                <td>
+                  <div class="chip-list">
+                    <code dir="ltr">telegram:1001:104</code>
+                    <code dir="ltr">telegram:1002:204</code>
+                  </div>
+                </td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:12</span></td>
+                <td><span class="pill pill-err">باز</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli bugs requeue validate_source:untrusted_source</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli bugs requeue validate_source:untrusted_source">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              <tr
+                data-bug-status="open"
+              >
+                <td><code dir="ltr">ingest_telegram:empty_text</code></td>
+                <td><span dir="ltr" class="mono">ingest_telegram</span></td>
+                <td>
+                  <div class="chip-list">
+                    <span class="pill pill-warn">تک‌پروژه‌ای — اشکال داده</span>
+                    <span dir="ltr" class="mono">telegram</span>
+                  </div>
+                </td>
+                <td class="num">2</td>
+                <td>
+                  <div class="chip-list">
+                    <code dir="ltr">telegram:1001:103</code>
+                    <code dir="ltr">telegram:1002:203</code>
+                  </div>
+                </td>
+                <td><span dir="ltr" class="mono num">2026-12-16 08:59:12</span></td>
+                <td><span class="pill pill-err">باز</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">python -m src.cli bugs requeue ingest_telegram:empty_text</code>
+                    <button type="button" class="copy-btn" data-copy="python -m src.cli bugs requeue ingest_telegram:empty_text">کپی</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. Active / Registered Agents Catalog -->
+    <section class="section-card" id="section-agents">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">کاتالوگ ایجنت‌ها</h2>
+          <span class="section-desc">ایجنت‌های ثبت‌شده در اجراهای پایگاه داده و مشخصات عملیاتی آن‌ها</span>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول کاتالوگ ایجنت‌ها">
+          <table>
+            <thead>
+              <tr>
+                <th>ایجنت</th>
+                <th>توضیح</th>
+                <th>پروژه‌ها</th>
+                <th>تعداد اجرا</th>
+                <th>حداکثر تلاش مجدد</th>
+                <th>آخرین وضعیت</th>
+                <th>اقلام آخرین اجرا</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span dir="ltr" class="mono">deduplicate</span></td>
+                <td class="msg-cell">تشخیص اقلام تکراری و شبه‌تکراری بر پایه هش محتوایی و ژاکارد</td>
+                <td>
+                  <div class="chip-list">
+                    <span dir="ltr" class="mono">telegram</span>
+                    <span dir="ltr" class="mono">websites</span>
+                  </div>
+                </td>
+                <td class="num">4</td>
+                <td class="num">پیش‌فرض سکو</td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono">format_post</span></td>
+                <td class="msg-cell">قالب‌بندی پست آماده انتشار با بهینه‌سازی مصرف توکن</td>
+                <td>
+                  <div class="chip-list">
+                    <span dir="ltr" class="mono">telegram</span>
+                    <span dir="ltr" class="mono">websites</span>
+                  </div>
+                </td>
+                <td class="num">4</td>
+                <td class="num">پیش‌فرض سکو</td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono">ingest_rss</span></td>
+                <td class="msg-cell">خواندن و پارس خوراک خبری RSS/Atom و استخراج شناسه یکتا</td>
+                <td>
+                  <div class="chip-list">
+                    <span dir="ltr" class="mono">websites</span>
+                  </div>
+                </td>
+                <td class="num">2</td>
+                <td class="num">پیش‌فرض سکو</td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono">ingest_telegram</span></td>
+                <td class="msg-cell">دریافت و استخراج پیام‌ها و پیوندها از فایل خروجی JSON کانال</td>
+                <td>
+                  <div class="chip-list">
+                    <span dir="ltr" class="mono">telegram</span>
+                  </div>
+                </td>
+                <td class="num">2</td>
+                <td class="num">پیش‌فرض سکو</td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono">normalize_text</span></td>
+                <td class="msg-cell">یکدست‌سازی حروف فارسی، نیم‌فاصله، فاصله‌ها و امضای پایانی</td>
+                <td>
+                  <div class="chip-list">
+                    <span dir="ltr" class="mono">telegram</span>
+                    <span dir="ltr" class="mono">websites</span>
+                  </div>
+                </td>
+                <td class="num">4</td>
+                <td class="num">پیش‌فرض سکو</td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono">publish</span></td>
+                <td class="msg-cell">راستی‌آزمایی تأیید انسانی و نوشتن فایل متنی خروجی نهایی</td>
+                <td>
+                  <div class="chip-list">
+                    <span dir="ltr" class="mono">telegram</span>
+                    <span dir="ltr" class="mono">websites</span>
+                  </div>
+                </td>
+                <td class="num">6</td>
+                <td class="num">پیش‌فرض سکو</td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">5</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono">strip_html</span></td>
+                <td class="msg-cell">حذف تگ‌ها، اسکریپت‌ها و کدهای HTML از عنوان و متن خبر</td>
+                <td>
+                  <div class="chip-list">
+                    <span dir="ltr" class="mono">websites</span>
+                  </div>
+                </td>
+                <td class="num">2</td>
+                <td class="num">پیش‌فرض سکو</td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0</td>
+              </tr>
+              <tr>
+                <td><span dir="ltr" class="mono">validate_source</span></td>
+                <td class="msg-cell">بررسی اعتبار مرجع پیام در برابر فهرست مجاز پیکربندی</td>
+                <td>
+                  <div class="chip-list">
+                    <span dir="ltr" class="mono">telegram</span>
+                  </div>
+                </td>
+                <td class="num">2</td>
+                <td class="num">پیش‌فرض سکو</td>
+                <td><span class="pill pill-ok">موفق</span></td>
+                <td class="num">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. Human Approval Audit Ledger -->
+    <section class="section-card" id="section-approvals">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">دفتر تأییدهای انسانی</h2>
+          <span class="section-desc">سابقه ممیزی اقلام تأییدشده توسط کاربر انسانی</span>
+        </div>
+        <span class="pill pill-ok num">10 مورد</span>
+      </div>
+      <div class="section-body-padded">
+        <details class="sub-details" style="margin-top: 0;" open>
+          <summary>
+            <span>مشاهده فهرست تأییدهای ثبت‌شده</span>
+            <span class="muted num">10 رکورد</span>
+          </summary>
+          <div class="table-wrapper table-scroll" tabindex="0" role="region" aria-label="جدول دفتر تأییدهای انسانی">
+            <table>
+              <thead>
+                <tr>
+                  <th>شناسه قلم</th>
+                  <th>پروژه</th>
+                  <th>وضعیت قلم</th>
+                  <th>تأییدکننده</th>
+                  <th>زمان تأیید</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code dir="ltr">websites:yjc_konkur:9157672</code></td>
+                  <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:27</span></td>
+                </tr>
+                <tr>
+                  <td><code dir="ltr">websites:yjc_sci:9158923</code></td>
+                  <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:27</span></td>
+                </tr>
+                <tr>
+                  <td><code dir="ltr">websites:irib_edu:5897889</code></td>
+                  <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:27</span></td>
+                </tr>
+                <tr>
+                  <td><code dir="ltr">websites:yjc_edu:9157703</code></td>
+                  <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:27</span></td>
+                </tr>
+                <tr>
+                  <td><code dir="ltr">websites:yjc_konkur:9157574</code></td>
+                  <td>پروژه سایت‌ها <span dir="ltr" class="mono">(websites)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:26</span></td>
+                </tr>
+                <tr>
+                  <td><code dir="ltr">telegram:1002:202</code></td>
+                  <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:26</span></td>
+                </tr>
+                <tr>
+                  <td><code dir="ltr">telegram:1001:106</code></td>
+                  <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:26</span></td>
+                </tr>
+                <tr>
+                  <td><code dir="ltr">telegram:1001:105</code></td>
+                  <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:26</span></td>
+                </tr>
+                <tr>
+                  <td><code dir="ltr">telegram:1001:102</code></td>
+                  <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:26</span></td>
+                </tr>
+                <tr>
+                  <td><code dir="ltr">telegram:1001:101</code></td>
+                  <td>پروژه تلگرام <span dir="ltr" class="mono">(telegram)</span></td>
+                  <td><span class="pill pill-ok">منتشرشده</span></td>
+                  <td><span dir="ltr" class="mono">human</span></td>
+                  <td><span dir="ltr" class="mono num">2026-12-16 08:59:26</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // Latest runs project filter
+      var runFilters = document.querySelectorAll("#latest-runs-filters [data-runs-project]");
+      var runRows = document.querySelectorAll("#latest-runs-body tr[data-run-project]");
+      runFilters.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var proj = btn.getAttribute("data-runs-project");
+          runFilters.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          runRows.forEach(function (row) {
+            if (proj === "all" || row.getAttribute("data-run-project") === proj) {
+              row.removeAttribute("hidden");
+            } else {
+              row.setAttribute("hidden", "until-found");
+            }
+          });
+        });
+      });
+
+      // Waiting items project filter + search + show-more (10 rows default)
+      var waitingFilters = document.querySelectorAll("#waiting-project-filters [data-waiting-project]");
+      var waitingSearch = document.getElementById("waiting-search-input");
+      var waitingRows = document.querySelectorAll("#waiting-items-body tr[data-waiting-row]");
+      var showMoreBtn = document.getElementById("waiting-show-more-btn");
+      var showMoreBar = document.getElementById("waiting-show-more-bar");
+      var visibleSummary = document.getElementById("waiting-visible-summary");
+      var activeWaitingProject = "all";
+
+      function applyWaitingFilters() {
+        if (!waitingRows.length) {
+          return;
+        }
+        var query = waitingSearch ? (waitingSearch.value || "").trim().toLowerCase() : "";
+        var expanded = showMoreBtn ? showMoreBtn.getAttribute("data-expanded") === "true" : true;
+        var hasFilter = activeWaitingProject !== "all" || query.length > 0;
+        var matched = 0;
+        var shown = 0;
+
+        waitingRows.forEach(function (row) {
+          var rowProj = row.getAttribute("data-project") || "";
+          var rowSearch = row.getAttribute("data-search") || "";
+          var matchesProj = activeWaitingProject === "all" || rowProj === activeWaitingProject;
+          var matchesQuery = !query || rowSearch.indexOf(query) !== -1;
+          if (matchesProj && matchesQuery) {
+            matched += 1;
+            if (expanded || hasFilter || matched <= 10) {
+              row.removeAttribute("hidden");
+              shown += 1;
+            } else {
+              row.setAttribute("hidden", "until-found");
+            }
+          } else {
+            row.setAttribute("hidden", "until-found");
+          }
+        });
+
+        if (showMoreBar && showMoreBtn && visibleSummary) {
+          if (hasFilter || matched <= 10) {
+            showMoreBar.classList.add("is-hidden");
+          } else {
+            showMoreBar.classList.remove("is-hidden");
+            if (expanded) {
+              visibleSummary.textContent = "نمایش همه " + matched + " مورد";
+              showMoreBtn.textContent = "نمایش ۱۰ مورد اول";
+            } else {
+              visibleSummary.textContent = "نمایش " + shown + " مورد اول از " + matched + " مورد";
+              showMoreBtn.textContent = "نمایش همه (" + matched + " مورد)";
+            }
+          }
+        }
+      }
+
+      waitingFilters.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeWaitingProject = btn.getAttribute("data-waiting-project") || "all";
+          waitingFilters.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          applyWaitingFilters();
+        });
+      });
+
+      if (waitingSearch) {
+        waitingSearch.addEventListener("input", applyWaitingFilters);
+      }
+
+      if (showMoreBtn) {
+        showMoreBtn.addEventListener("click", function () {
+          var isExpanded = showMoreBtn.getAttribute("data-expanded") === "true";
+          showMoreBtn.setAttribute("data-expanded", isExpanded ? "false" : "true");
+          applyWaitingFilters();
+        });
+      }
+
+      // Bug ledger accessible tabs
+      var bugTabs = document.querySelectorAll("#section-bugs [role='tab'][data-bug-filter]");
+      var bugRows = document.querySelectorAll("#bug-ledger-body tr[data-bug-status]");
+      bugTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var filter = tab.getAttribute("data-bug-filter");
+          bugTabs.forEach(function (t) {
+            t.setAttribute("aria-selected", t === tab ? "true" : "false");
+          });
+          bugRows.forEach(function (row) {
+            var status = row.getAttribute("data-bug-status");
+            if (filter === "all" || status === filter) {
+              row.removeAttribute("hidden");
+            } else {
+              row.setAttribute("hidden", "until-found");
+            }
+          });
+        });
+      });
+
+      // One-click CLI command copy buttons
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+        } catch (err) {
+          /* ignore */
+        }
+        document.body.removeChild(ta);
+      }
+
+      document.querySelectorAll(".copy-btn[data-copy]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.getAttribute("data-copy") || "";
+          var original = btn.textContent;
+          function markCopied() {
+            btn.textContent = "کپی شد";
+            window.setTimeout(function () {
+              btn.textContent = original;
+            }, 1500);
+          }
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(text).then(markCopied, function () {
+              fallbackCopy(text);
+              markCopied();
+            });
+          } else {
+            fallbackCopy(text);
+            markCopied();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

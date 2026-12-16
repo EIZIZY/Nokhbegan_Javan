@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>کنسول پایش سکوی اجرای پروژه‌های چندایجنتی</title>
+  <style>
+    :root {
+      --bg-canvas: #F6F5F1;
+      --bg-card: #FFFFFF;
+      --bg-thead: #F1EFE9;
+      --bg-hover: #FAF9F6;
+      --border: #E4E2DA;
+      --text-primary: #171717;
+      --text-secondary: #57534E;
+      --text-muted: #78716C;
+      --ok-fg: #14532D;
+      --ok-bg: #DCFCE7;
+      --warn-fg: #78350F;
+      --warn-bg: #FEF3C7;
+      --err-fg: #7F1D1D;
+      --err-bg: #FEE2E2;
+      --run-fg: #1E3A8A;
+      --run-bg: #DBEAFE;
+      --neutral-fg: #374151;
+      --neutral-bg: #F3F4F6;
+      --radius: 8px;
+      --font-sans: "Vazirmatn", "IRANSans", "Segoe UI", Tahoma, sans-serif;
+      --font-mono: ui-monospace, Consolas, "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background-color: var(--bg-thead);
+      color: var(--text-primary);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      white-space: nowrap;
+      display: inline-block;
+    }
+
+    .topnav {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topnav-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topnav-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .topnav-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .topnav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .topnav-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-decoration: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .topnav-link:hover {
+      background-color: var(--bg-thead);
+      color: var(--text-primary);
+    }
+
+    .topnav-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px 14px;
+    }
+
+    .kpi-card.accent-run { border-top-color: var(--run-fg); }
+    .kpi-card.accent-neutral { border-top-color: var(--text-secondary); }
+    .kpi-card.accent-ok { border-top-color: var(--ok-fg); }
+    .kpi-card.accent-warn { border-top-color: var(--warn-fg); }
+    .kpi-card.accent-err { border-top-color: var(--err-fg); }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .section-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      overflow: hidden;
+      scroll-margin-top: 4.5rem;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg-card);
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .section-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      display: block;
+    }
+
+    .section-body {
+      padding: 0;
+    }
+
+    .section-body-padded {
+      padding: 16px 18px;
+    }
+
+    .table-wrapper {
+      width: 100%;
+      overflow: auto;
+      container-type: inline-size;
+    }
+
+    .table-wrapper.table-scroll {
+      max-block-size: 420px;
+    }
+
+    .table-wrapper:focus-visible {
+      outline: 2px solid var(--run-fg);
+      outline-offset: -2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      font-size: 13px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: var(--bg-thead);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      color: var(--text-primary);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      line-height: 1.5;
+    }
+
+    .pill-ok { color: var(--ok-fg); background-color: var(--ok-bg); }
+    .pill-warn { color: var(--warn-fg); background-color: var(--warn-bg); }
+    .pill-err { color: var(--err-fg); background-color: var(--err-bg); }
+    .pill-run { color: var(--run-fg); background-color: var(--run-bg); }
+    .pill-neutral { color: var(--neutral-fg); background-color: var(--neutral-bg); }
+
+    .empty-state {
+      padding: 22px 18px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* Section 3: Visual Pipeline Stepper */
+    .project-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      overflow: hidden;
+      background-color: var(--bg-card);
+    }
+
+    .project-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .project-card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 16px;
+      background-color: var(--bg-thead);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .project-title-group {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .project-name {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .pipeline-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background-color: var(--bg-card);
+    }
+
+    .stage-node {
+      min-width: 108px;
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background-color: var(--bg-hover);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stage-node.has-items {
+      border-color: var(--run-fg);
+      background-color: var(--bg-card);
+    }
+
+    .stage-node-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      direction: ltr;
+      text-align: right;
+    }
+
+    .stage-node-count {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .stage-arrow {
+      color: var(--text-muted);
+      font-size: 16px;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .project-outcomes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background-color: var(--bg-card);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .outcome-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Filter Bars & Accessible Tabs */
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .filter-pill {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .filter-pill:hover {
+      background-color: var(--bg-thead);
+      color: var(--text-primary);
+    }
+
+    .filter-pill.active {
+      background-color: var(--text-primary);
+      color: var(--bg-card);
+      border-color: var(--text-primary);
+    }
+
+    .tablist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 18px;
+      background-color: var(--bg-card);
+    }
+
+    .tab-btn {
+      position: relative;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 14px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--text-primary);
+    }
+
+    .tab-btn[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: 0;
+      block-size: 2px;
+      background-color: var(--text-primary);
+    }
+
+    /* Operator Toolbar & 2-step Workflow Box */
+    .workflow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .workflow-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      background-color: var(--bg-hover);
+    }
+
+    .workflow-box-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .workflow-step {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      min-width: 240px;
+    }
+
+    .search-input:focus {
+      outline: 2px solid var(--run-fg);
+      outline-offset: 1px;
+    }
+
+    .cmd-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .copy-btn {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .copy-btn:hover {
+      background-color: var(--bg-thead);
+      color: var(--text-primary);
+    }
+
+    .show-more-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-hover);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .toggle-btn {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .toggle-btn:hover {
+      background-color: var(--bg-thead);
+    }
+
+    details.sub-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-top: 12px;
+      background-color: var(--bg-card);
+      overflow: hidden;
+    }
+
+    details.sub-details > summary {
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      background-color: var(--bg-thead);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    details.sub-details > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .preview-cell {
+      max-width: 300px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .msg-cell {
+      max-width: 360px;
+      word-break: break-word;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <nav class="topnav" aria-label="ناوبری اصلی کنسول">
+    <div class="topnav-inner">
+      <div class="topnav-brand">
+        <h1 class="topnav-title">کنسول پایش سکوی چندایجنتی</h1>
+      </div>
+      <div class="topnav-links">
+        <a class="topnav-link" href="#section-running">در حال اجرا</a>
+        <a class="topnav-link" href="#section-latest-runs">آخرین اجراها</a>
+        <a class="topnav-link" href="#section-pipeline">خط لوله</a>
+        <a class="topnav-link" href="#section-errors">خطاها</a>
+        <a class="topnav-link" href="#section-stuck-waiting">تأیید و توقف</a>
+        <a class="topnav-link" href="#section-bugs">دفتر باگ</a>
+        <a class="topnav-link" href="#section-agents">ایجنت‌ها</a>
+        <a class="topnav-link" href="#section-approvals">تأییدها</a>
+      </div>
+      <div class="topnav-meta">
+        <span>به‌روزرسانی: <span dir="ltr" class="mono num">{{ generated_at }}</span></span>
+        <span>توقف قلم: <span dir="ltr" class="mono num">{{ stuck_item_minutes }}m</span></span>
+        <span>توقف اجرا: <span dir="ltr" class="mono num">{{ stale_run_minutes }}m</span></span>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="kpi-grid" aria-label="شاخص‌های کلیدی">
+      <div class="kpi-card accent-run">
+        <div class="kpi-label">در حال اجرا</div>
+        <div class="kpi-value num">{{ running_runs | length }}</div>
+      </div>
+      <div class="kpi-card accent-neutral">
+        <div class="kpi-label">کل اقلام</div>
+        <div class="kpi-value num">{{ totals.total_items }}</div>
+      </div>
+      <div class="kpi-card accent-ok">
+        <div class="kpi-label">منتشرشده</div>
+        <div class="kpi-value num">{{ totals.published }}</div>
+      </div>
+      <div class="kpi-card accent-warn">
+        <div class="kpi-label">در انتظار تأیید</div>
+        <div class="kpi-value num">{{ totals.waiting_approval }}</div>
+      </div>
+      <div class="kpi-card accent-err">
+        <div class="kpi-label">اقلام ردشده</div>
+        <div class="kpi-value num">{{ totals.rejected }}</div>
+      </div>
+      <div class="kpi-card {% if totals.open_bugs > 0 %}accent-err{% else %}accent-ok{% endif %}">
+        <div class="kpi-label">باگ‌های باز</div>
+        <div class="kpi-value num">{{ totals.open_bugs }}</div>
+      </div>
+    </section>
+
+    <!-- 1. Running Now -->
+    <section class="section-card" id="section-running">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۱. در حال اجرا</h2>
+          <span class="section-desc">اجراهای فعال با وضعیت در حال اجرا</span>
+        </div>
+      </div>
+      <div class="section-body">
+        {% if running_runs %}
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول اجراهای فعال">
+          <table>
+            <thead>
+              <tr>
+                <th>پروژه</th>
+                <th>مرحله</th>
+                <th>ایجنت</th>
+                <th>زمان شروع</th>
+                <th>تلاش‌ها</th>
+                <th>وضعیت</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for run in running_runs %}
+              <tr>
+                <td>{{ run.project_display }} <span dir="ltr" class="mono">({{ run.project }})</span></td>
+                <td><span dir="ltr" class="mono">{{ run.stage_name }}</span></td>
+                <td><span dir="ltr" class="mono">{{ run.agent_name }}</span></td>
+                <td><span dir="ltr" class="mono num">{{ run.started_at }}</span></td>
+                <td class="num">{{ run.attempts }}</td>
+                <td><span class="pill pill-run">در حال اجرا</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">در حال حاضر هیچ اجرایی در جریان نیست.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 2. Latest Runs per (project, agent) -->
+    <section class="section-card" id="section-latest-runs">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۲. آخرین اجرای هر ترکیب ایجنت و پروژه</h2>
+          <span class="section-desc">خلاصه آخرین نتیجه ثبت‌شده برای هر جفت پروژه و ایجنت</span>
+        </div>
+        {% if latest_run_projects %}
+        <div class="filter-pills" id="latest-runs-filters" role="group" aria-label="فیلتر پروژه آخرین اجراها">
+          <button type="button" class="filter-pill active" data-runs-project="all">همه</button>
+          {% for proj in latest_run_projects %}
+          <button type="button" class="filter-pill" data-runs-project="{{ proj }}">{{ proj }}</button>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="section-body">
+        {% if latest_runs %}
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول آخرین اجراها">
+          <table>
+            <thead>
+              <tr>
+                <th>پروژه</th>
+                <th>ایجنت</th>
+                <th>مرحله</th>
+                <th>وضعیت</th>
+                <th>پردازش / موفق / خطا</th>
+                <th>تلاش</th>
+                <th>مدت (ms)</th>
+                <th>زمان</th>
+              </tr>
+            </thead>
+            <tbody id="latest-runs-body">
+              {% for run in latest_runs %}
+              <tr data-run-project="{{ run.project }}">
+                <td>{{ run.project_display }} <span dir="ltr" class="mono">({{ run.project }})</span></td>
+                <td><span dir="ltr" class="mono">{{ run.agent_name }}</span></td>
+                <td><span dir="ltr" class="mono">{{ run.stage_name }}</span></td>
+                <td><span class="pill {{ run.status_pill_class }}">{{ run.status_label }}</span></td>
+                <td class="num">{{ run.items_processed }} / {{ run.items_succeeded }} / {{ run.items_failed }}</td>
+                <td class="num">{{ run.attempts }}</td>
+                <td><span dir="ltr" class="mono num">{{ run.duration_ms if run.duration_ms is not none else '-' }}</span></td>
+                <td><span dir="ltr" class="mono num">{{ run.finished_at or run.started_at }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">هنوز هیچ اجرایی در پایگاه داده ثبت نشده است.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 3. Project Pipeline Breakdown -->
+    <section class="section-card" id="section-pipeline">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۳. وضعیت اقلام هر پروژه</h2>
+          <span class="section-desc">نمای مرحله‌به‌مرحله صف اقلام فعال و تفکیک وضعیت‌های نهایی</span>
+        </div>
+      </div>
+      <div class="section-body-padded">
+        {% if project_breakdowns %}
+          {% for proj in project_breakdowns %}
+          <div class="project-card">
+            <div class="project-card-head">
+              <div class="project-title-group">
+                <span class="project-name">{{ proj.display_name }}</span>
+                <span dir="ltr" class="mono">{{ proj.project }}</span>
+              </div>
+              <span class="muted num">مجموع اقلام: {{ proj.total_items }}</span>
+            </div>
+            <div class="pipeline-flow" aria-label="جریان مراحل {{ proj.project }}">
+              {% for st in proj.stages %}
+                {% set st_count = proj.stage_counts.get(st, 0) %}
+                <div class="stage-node {% if st_count > 0 %}has-items{% endif %}">
+                  <span class="stage-node-name">{{ st }}</span>
+                  <span class="stage-node-count num">{{ st_count }}</span>
+                </div>
+                {% if not loop.last %}
+                <span class="stage-arrow" aria-hidden="true">←</span>
+                {% endif %}
+              {% endfor %}
+            </div>
+            <div class="project-outcomes">
+              <span class="outcome-item">در انتظار تأیید: <span class="pill pill-warn num">{{ proj.waiting_approval }}</span></span>
+              <span class="outcome-item">تأییدشده: <span class="pill pill-run num">{{ proj.approved }}</span></span>
+              <span class="outcome-item">منتشرشده: <span class="pill pill-ok num">{{ proj.published }}</span></span>
+              <span class="outcome-item">تکراری: <span class="pill pill-neutral num">{{ proj.duplicate }}</span></span>
+              <span class="outcome-item">ردشده: <span class="pill pill-err num">{{ proj.rejected }}</span></span>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+        <div class="empty-state">هنوز پروژه‌ای در پایگاه داده ثبت نشده است.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 4. Last 10 Errors -->
+    <section class="section-card" id="section-errors">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۴. ده خطای آخر</h2>
+          <span class="section-desc">آخرین خطاهای ثبت‌شده در اجراها و پردازش اقلام</span>
+        </div>
+      </div>
+      <div class="section-body">
+        {% if recent_errors %}
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول ده خطای آخر">
+          <table>
+            <thead>
+              <tr>
+                <th>زمان</th>
+                <th>پروژه</th>
+                <th>ایجنت</th>
+                <th>مرحله</th>
+                <th>شناسه قلم</th>
+                <th>کد خطا</th>
+                <th>پیام</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for err in recent_errors %}
+              <tr>
+                <td><span dir="ltr" class="mono num">{{ err.occurred_at }}</span></td>
+                <td><span dir="ltr" class="mono">{{ err.project }}</span></td>
+                <td><span dir="ltr" class="mono">{{ err.agent_name }}</span></td>
+                <td><span dir="ltr" class="mono">{{ err.stage_name }}</span></td>
+                <td>
+                  {% if err.item_key %}
+                  <code dir="ltr">{{ err.item_key }}</code>
+                  {% else %}
+                  <span class="muted">-</span>
+                  {% endif %}
+                </td>
+                <td><span dir="ltr" class="mono">{{ err.error_code }}</span></td>
+                <td class="msg-cell">{{ err.error_message }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">هیچ خطایی ثبت نشده است.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 5. Stuck & Waiting -->
+    <section class="section-card" id="section-stuck-waiting">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۵. موارد گیرکرده و در انتظار</h2>
+          <span class="section-desc">اقلام در انتظار تأیید انسانی ({{ waiting_items | length }})، اقلام متوقف‌شده و اجراهای معطل</span>
+        </div>
+      </div>
+      <div class="section-body-padded">
+        {% if waiting_project_commands %}
+        <div class="workflow-grid">
+          {% for wproj in waiting_project_commands %}
+          <div class="workflow-box">
+            <div class="workflow-box-head">
+              <span>گردش کار تأیید و انتشار — {{ wproj.display_name }}</span>
+              <span class="pill pill-warn num">{{ wproj.waiting_count }} در انتظار</span>
+            </div>
+            <div class="workflow-step">
+              <span>۱. تأیید گروهی:</span>
+              <div class="cmd-group">
+                <code dir="ltr">{{ wproj.approve_command }}</code>
+                <button type="button" class="copy-btn" data-copy="{{ wproj.approve_command }}">کپی</button>
+              </div>
+            </div>
+            <div class="workflow-step">
+              <span>۲. انتشار خروجی:</span>
+              <div class="cmd-group">
+                <code dir="ltr">{{ wproj.publish_command }}</code>
+                <button type="button" class="copy-btn" data-copy="{{ wproj.publish_command }}">کپی</button>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if waiting_items %}
+        <div class="toolbar-row">
+          <div class="filter-pills" id="waiting-project-filters" role="group" aria-label="فیلتر پروژه اقلام در انتظار">
+            <button type="button" class="filter-pill active" data-waiting-project="all">همه ({{ waiting_items | length }})</button>
+            {% for proj in waiting_projects %}
+            <button type="button" class="filter-pill" data-waiting-project="{{ proj }}">{{ proj }}</button>
+            {% endfor %}
+          </div>
+          <input
+            type="search"
+            id="waiting-search-input"
+            class="search-input"
+            placeholder="جستجو در شناسه یا عنوان..."
+            aria-label="جستجو در شناسه یا عنوان اقلام در انتظار"
+          >
+        </div>
+
+        <div class="table-wrapper table-scroll" tabindex="0" role="region" aria-label="جدول اقلام در انتظار تأیید">
+          <table>
+            <thead>
+              <tr>
+                <th>شناسه قلم</th>
+                <th>پروژه</th>
+                <th>پیش‌نمایش عنوان / متن</th>
+                <th>مرحله</th>
+                <th>زمان ورود</th>
+                <th>دستور تأیید</th>
+              </tr>
+            </thead>
+            <tbody id="waiting-items-body">
+              {% for item in waiting_items %}
+              <tr
+                data-waiting-row
+                data-project="{{ item.project }}"
+                data-search="{{ item.item_key | lower }} {{ item.preview | lower }}"
+                {% if loop.index > 10 %}class="waiting-extra" hidden="until-found"{% endif %}
+              >
+                <td><code dir="ltr">{{ item.item_key }}</code></td>
+                <td><span dir="ltr" class="mono">{{ item.project }}</span></td>
+                <td class="preview-cell">{{ item.preview or '-' }}</td>
+                <td><span dir="ltr" class="mono">{{ item.current_stage }}</span></td>
+                <td><span dir="ltr" class="mono num">{{ item.stage_entered_at }}</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">{{ item.approve_command }}</code>
+                    <button type="button" class="copy-btn" data-copy="{{ item.approve_command }}">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if waiting_items | length > 10 %}
+        <div class="show-more-bar" id="waiting-show-more-bar">
+          <span class="muted num" id="waiting-visible-summary">نمایش ۱۰ مورد اول از {{ waiting_items | length }} مورد</span>
+          <button type="button" class="toggle-btn" id="waiting-show-more-btn" data-expanded="false">
+            نمایش همه ({{ waiting_items | length }} مورد)
+          </button>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="empty-state">هیچ قلمی در انتظار تأیید انسانی نیست.</div>
+        {% endif %}
+
+        <details class="sub-details" {% if stuck_items %}open{% endif %}>
+          <summary>
+            <span>اقلام متوقف‌شده (&gt; <span class="num">{{ stuck_item_minutes }}</span> دقیقه)</span>
+            <span class="pill {% if stuck_items %}pill-warn{% else %}pill-neutral{% endif %} num">{{ stuck_items | length }}</span>
+          </summary>
+          {% if stuck_items %}
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول اقلام متوقف‌شده">
+            <table>
+              <thead>
+                <tr>
+                  <th>شناسه قلم</th>
+                  <th>پروژه</th>
+                  <th>مرحله</th>
+                  <th>وضعیت</th>
+                  <th>آخرین تغییر</th>
+                  <th>مدت توقف (دقیقه)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in stuck_items %}
+                <tr>
+                  <td><code dir="ltr">{{ item.item_key }}</code></td>
+                  <td><span dir="ltr" class="mono">{{ item.project }}</span></td>
+                  <td><span dir="ltr" class="mono">{{ item.current_stage }}</span></td>
+                  <td><span class="pill {{ item.status_pill_class }}">{{ item.status_label }}</span></td>
+                  <td><span dir="ltr" class="mono num">{{ item.since_at }}</span></td>
+                  <td class="num"><span class="pill pill-warn">{{ item.minutes_stuck }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state">هیچ قلم متوقف‌شده‌ای بیش از آستانه وجود ندارد.</div>
+          {% endif %}
+        </details>
+
+        <details class="sub-details" {% if stale_runs %}open{% endif %}>
+          <summary>
+            <span>اجراهای معطل (&gt; <span class="num">{{ stale_run_minutes }}</span> دقیقه)</span>
+            <span class="pill {% if stale_runs %}pill-err{% else %}pill-neutral{% endif %} num">{{ stale_runs | length }}</span>
+          </summary>
+          {% if stale_runs %}
+          <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول اجراهای معطل">
+            <table>
+              <thead>
+                <tr>
+                  <th>شناسه اجرا</th>
+                  <th>پروژه</th>
+                  <th>ایجنت</th>
+                  <th>مرحله</th>
+                  <th>زمان شروع</th>
+                  <th>مدت (دقیقه)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for run in stale_runs %}
+                <tr>
+                  <td><span dir="ltr" class="mono num">#{{ run.id }}</span></td>
+                  <td><span dir="ltr" class="mono">{{ run.project }}</span></td>
+                  <td><span dir="ltr" class="mono">{{ run.agent_name }}</span></td>
+                  <td><span dir="ltr" class="mono">{{ run.stage_name }}</span></td>
+                  <td><span dir="ltr" class="mono num">{{ run.started_at }}</span></td>
+                  <td class="num"><span class="pill pill-err">{{ run.minutes_running }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state">هیچ اجرای معطلی بیش از آستانه وجود ندارد.</div>
+          {% endif %}
+        </details>
+      </div>
+    </section>
+
+    <!-- 6. Bug Ledger -->
+    <section class="section-card" id="section-bugs">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">۶. دفتر باگ</h2>
+          <span class="section-desc">گروه‌بندی خطاها بر اساس امضای قطعی ایجنت و نوع خطا</span>
+        </div>
+      </div>
+      <div class="tablist" role="tablist" aria-label="فیلتر وضعیت باگ">
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="{{ 'true' if default_bug_filter == 'all' else 'false' }}"
+          data-bug-filter="all"
+        >همه (<span class="num">{{ bugs | length }}</span>)</button>
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="{{ 'true' if default_bug_filter == 'open' else 'false' }}"
+          data-bug-filter="open"
+        >باز (<span class="num">{{ bug_counts.open }}</span>)</button>
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="{{ 'true' if default_bug_filter == 'seen' else 'false' }}"
+          data-bug-filter="seen"
+        >دیده‌شده (<span class="num">{{ bug_counts.seen }}</span>)</button>
+        <button
+          type="button"
+          class="tab-btn"
+          role="tab"
+          aria-selected="{{ 'true' if default_bug_filter == 'resolved' else 'false' }}"
+          data-bug-filter="resolved"
+        >برطرف‌شده (<span class="num">{{ bug_counts.resolved }}</span>)</button>
+      </div>
+      <div class="section-body">
+        {% if bugs %}
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول دفتر باگ">
+          <table>
+            <thead>
+              <tr>
+                <th>امضای باگ</th>
+                <th>ایجنت</th>
+                <th>پروژه‌ها و دامنه</th>
+                <th>رخداد</th>
+                <th>اقلام درگیر</th>
+                <th>آخرین مشاهده</th>
+                <th>وضعیت</th>
+                <th>بازگردانی هدفمند</th>
+              </tr>
+            </thead>
+            <tbody id="bug-ledger-body">
+              {% for bug in bugs %}
+              <tr
+                data-bug-status="{{ bug.status }}"
+                {% if default_bug_filter != 'all' and bug.status != default_bug_filter %}hidden="until-found"{% endif %}
+              >
+                <td><code dir="ltr">{{ bug.signature }}</code></td>
+                <td><span dir="ltr" class="mono">{{ bug.agent_name }}</span></td>
+                <td>
+                  <div class="chip-list">
+                    <span class="pill {{ bug.scope_pill_class }}">{{ bug.scope_label }}</span>
+                    {% for proj in bug.projects_affected %}
+                    <span dir="ltr" class="mono">{{ proj }}</span>
+                    {% endfor %}
+                  </div>
+                </td>
+                <td class="num">{{ bug.occurrence_count }}</td>
+                <td>
+                  {% if bug.affected_items %}
+                  <div class="chip-list">
+                    {% for key in bug.affected_items %}
+                    <code dir="ltr">{{ key }}</code>
+                    {% endfor %}
+                  </div>
+                  {% else %}
+                  <span class="muted">-</span>
+                  {% endif %}
+                </td>
+                <td><span dir="ltr" class="mono num">{{ bug.last_seen_at }}</span></td>
+                <td><span class="pill {{ bug.status_pill_class }}">{{ bug.status_label }}</span></td>
+                <td>
+                  <div class="cmd-group">
+                    <code dir="ltr">{{ bug.requeue_command }}</code>
+                    <button type="button" class="copy-btn" data-copy="{{ bug.requeue_command }}">کپی</button>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">هیچ باگی در دفتر ثبت نشده است.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 7. Active / Registered Agents Catalog -->
+    <section class="section-card" id="section-agents">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">کاتالوگ ایجنت‌ها</h2>
+          <span class="section-desc">ایجنت‌های ثبت‌شده در اجراهای پایگاه داده و مشخصات عملیاتی آن‌ها</span>
+        </div>
+      </div>
+      <div class="section-body">
+        {% if agents_catalog %}
+        <div class="table-wrapper" tabindex="0" role="region" aria-label="جدول کاتالوگ ایجنت‌ها">
+          <table>
+            <thead>
+              <tr>
+                <th>ایجنت</th>
+                <th>توضیح</th>
+                <th>پروژه‌ها</th>
+                <th>تعداد اجرا</th>
+                <th>حداکثر تلاش مجدد</th>
+                <th>آخرین وضعیت</th>
+                <th>اقلام آخرین اجرا</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for ag in agents_catalog %}
+              <tr>
+                <td><span dir="ltr" class="mono">{{ ag.agent_name }}</span></td>
+                <td class="msg-cell">{{ ag.description or '-' }}</td>
+                <td>
+                  <div class="chip-list">
+                    {% for proj in ag.projects %}
+                    <span dir="ltr" class="mono">{{ proj }}</span>
+                    {% endfor %}
+                  </div>
+                </td>
+                <td class="num">{{ ag.total_runs }}</td>
+                <td class="num">{{ ag.max_retries if ag.max_retries is not none else 'پیش‌فرض سکو' }}</td>
+                <td><span class="pill {{ ag.last_status_pill_class }}">{{ ag.last_status_label }}</span></td>
+                <td class="num">{{ ag.last_items_processed }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">هنوز هیچ ایجنتی اجرا نشده است.</div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- 8. Human Approval Audit Ledger -->
+    <section class="section-card" id="section-approvals">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">دفتر تأییدهای انسانی</h2>
+          <span class="section-desc">سابقه ممیزی اقلام تأییدشده توسط کاربر انسانی</span>
+        </div>
+        <span class="pill {% if approvals %}pill-ok{% else %}pill-neutral{% endif %} num">{{ approvals | length }} مورد</span>
+      </div>
+      <div class="section-body-padded">
+        <details class="sub-details" style="margin-top: 0;" {% if approvals %}open{% endif %}>
+          <summary>
+            <span>مشاهده فهرست تأییدهای ثبت‌شده</span>
+            <span class="muted num">{{ approvals | length }} رکورد</span>
+          </summary>
+          {% if approvals %}
+          <div class="table-wrapper table-scroll" tabindex="0" role="region" aria-label="جدول دفتر تأییدهای انسانی">
+            <table>
+              <thead>
+                <tr>
+                  <th>شناسه قلم</th>
+                  <th>پروژه</th>
+                  <th>وضعیت قلم</th>
+                  <th>تأییدکننده</th>
+                  <th>زمان تأیید</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ap in approvals %}
+                <tr>
+                  <td><code dir="ltr">{{ ap.item_key }}</code></td>
+                  <td>{{ ap.project_display }} <span dir="ltr" class="mono">({{ ap.project }})</span></td>
+                  <td><span class="pill {{ ap.item_status_pill_class }}">{{ ap.item_status_label }}</span></td>
+                  <td><span dir="ltr" class="mono">{{ ap.approved_by }}</span></td>
+                  <td><span dir="ltr" class="mono num">{{ ap.approved_at }}</span></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <div class="empty-state">هنوز هیچ تأیید انسانی ثبت نشده است.</div>
+          {% endif %}
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // Latest runs project filter
+      var runFilters = document.querySelectorAll("#latest-runs-filters [data-runs-project]");
+      var runRows = document.querySelectorAll("#latest-runs-body tr[data-run-project]");
+      runFilters.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var proj = btn.getAttribute("data-runs-project");
+          runFilters.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          runRows.forEach(function (row) {
+            if (proj === "all" || row.getAttribute("data-run-project") === proj) {
+              row.removeAttribute("hidden");
+            } else {
+              row.setAttribute("hidden", "until-found");
+            }
+          });
+        });
+      });
+
+      // Waiting items project filter + search + show-more (10 rows default)
+      var waitingFilters = document.querySelectorAll("#waiting-project-filters [data-waiting-project]");
+      var waitingSearch = document.getElementById("waiting-search-input");
+      var waitingRows = document.querySelectorAll("#waiting-items-body tr[data-waiting-row]");
+      var showMoreBtn = document.getElementById("waiting-show-more-btn");
+      var showMoreBar = document.getElementById("waiting-show-more-bar");
+      var visibleSummary = document.getElementById("waiting-visible-summary");
+      var activeWaitingProject = "all";
+
+      function applyWaitingFilters() {
+        if (!waitingRows.length) {
+          return;
+        }
+        var query = waitingSearch ? (waitingSearch.value || "").trim().toLowerCase() : "";
+        var expanded = showMoreBtn ? showMoreBtn.getAttribute("data-expanded") === "true" : true;
+        var hasFilter = activeWaitingProject !== "all" || query.length > 0;
+        var matched = 0;
+        var shown = 0;
+
+        waitingRows.forEach(function (row) {
+          var rowProj = row.getAttribute("data-project") || "";
+          var rowSearch = row.getAttribute("data-search") || "";
+          var matchesProj = activeWaitingProject === "all" || rowProj === activeWaitingProject;
+          var matchesQuery = !query || rowSearch.indexOf(query) !== -1;
+          if (matchesProj && matchesQuery) {
+            matched += 1;
+            if (expanded || hasFilter || matched <= 10) {
+              row.removeAttribute("hidden");
+              shown += 1;
+            } else {
+              row.setAttribute("hidden", "until-found");
+            }
+          } else {
+            row.setAttribute("hidden", "until-found");
+          }
+        });
+
+        if (showMoreBar && showMoreBtn && visibleSummary) {
+          if (hasFilter || matched <= 10) {
+            showMoreBar.classList.add("is-hidden");
+          } else {
+            showMoreBar.classList.remove("is-hidden");
+            if (expanded) {
+              visibleSummary.textContent = "نمایش همه " + matched + " مورد";
+              showMoreBtn.textContent = "نمایش ۱۰ مورد اول";
+            } else {
+              visibleSummary.textContent = "نمایش " + shown + " مورد اول از " + matched + " مورد";
+              showMoreBtn.textContent = "نمایش همه (" + matched + " مورد)";
+            }
+          }
+        }
+      }
+
+      waitingFilters.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          activeWaitingProject = btn.getAttribute("data-waiting-project") || "all";
+          waitingFilters.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          applyWaitingFilters();
+        });
+      });
+
+      if (waitingSearch) {
+        waitingSearch.addEventListener("input", applyWaitingFilters);
+      }
+
+      if (showMoreBtn) {
+        showMoreBtn.addEventListener("click", function () {
+          var isExpanded = showMoreBtn.getAttribute("data-expanded") === "true";
+          showMoreBtn.setAttribute("data-expanded", isExpanded ? "false" : "true");
+          applyWaitingFilters();
+        });
+      }
+
+      // Bug ledger accessible tabs
+      var bugTabs = document.querySelectorAll("#section-bugs [role='tab'][data-bug-filter]");
+      var bugRows = document.querySelectorAll("#bug-ledger-body tr[data-bug-status]");
+      bugTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var filter = tab.getAttribute("data-bug-filter");
+          bugTabs.forEach(function (t) {
+            t.setAttribute("aria-selected", t === tab ? "true" : "false");
+          });
+          bugRows.forEach(function (row) {
+            var status = row.getAttribute("data-bug-status");
+            if (filter === "all" || status === filter) {
+              row.removeAttribute("hidden");
+            } else {
+              row.setAttribute("hidden", "until-found");
+            }
+          });
+        });
+      });
+
+      // One-click CLI command copy buttons
+      function fallbackCopy(text) {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+        } catch (err) {
+          /* ignore */
+        }
+        document.body.removeChild(ta);
+      }
+
+      document.querySelectorAll(".copy-btn[data-copy]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.getAttribute("data-copy") || "";
+          var original = btn.textContent;
+          function markCopied() {
+            btn.textContent = "کپی شد";
+            window.setTimeout(function () {
+              btn.textContent = original;
+            }, 1500);
+          }
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(text).then(markCopied, function () {
+              fallbackCopy(text);
+              markCopied();
+            });
+          } else {
+            fallbackCopy(text);
+            markCopied();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
