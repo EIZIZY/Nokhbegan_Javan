@@ -330,17 +330,19 @@
 
     .pipeline-flow {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
       align-items: center;
-      gap: 8px;
-      padding: 14px 16px;
+      gap: 6px;
+      padding: 12px 16px;
       border-bottom: 1px solid var(--border);
       background-color: var(--bg-card);
     }
 
     .stage-node {
-      min-width: 108px;
-      padding: 8px 12px;
+      flex: 0 0 auto;
+      min-width: 96px;
+      padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
       background-color: var(--bg-hover);
@@ -370,10 +372,26 @@
     }
 
     .stage-arrow {
+      flex: 0 0 auto;
       color: var(--text-muted);
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       user-select: none;
+    }
+
+    #section-bugs thead th,
+    #section-bugs tbody td {
+      padding: 8px 10px;
+    }
+
+    #section-bugs code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    #section-bugs .cmd-group {
+      flex-wrap: wrap;
+      max-width: 270px;
     }
 
     .project-outcomes {
@@ -976,7 +994,7 @@
 
         <details class="sub-details" {% if stuck_items %}open{% endif %}>
           <summary>
-            <span>اقلام متوقف‌شده (&gt; <span class="num">{{ stuck_item_minutes }}</span> دقیقه)</span>
+            <span>اقلام متوقف‌شده (بیش از <span class="num">{{ stuck_item_minutes }}</span> دقیقه)</span>
             <span class="pill {% if stuck_items %}pill-warn{% else %}pill-neutral{% endif %} num">{{ stuck_items | length }}</span>
           </summary>
           {% if stuck_items %}
@@ -1013,7 +1031,7 @@
 
         <details class="sub-details" {% if stale_runs %}open{% endif %}>
           <summary>
-            <span>اجراهای معطل (&gt; <span class="num">{{ stale_run_minutes }}</span> دقیقه)</span>
+            <span>اجراهای معطل (بیش از <span class="num">{{ stale_run_minutes }}</span> دقیقه)</span>
             <span class="pill {% if stale_runs %}pill-err{% else %}pill-neutral{% endif %} num">{{ stale_runs | length }}</span>
           </summary>
           {% if stale_runs %}
@@ -1094,8 +1112,7 @@
           <table>
             <thead>
               <tr>
-                <th>امضای باگ</th>
-                <th>ایجنت</th>
+                <th>امضای باگ و ایجنت</th>
                 <th>پروژه‌ها و دامنه</th>
                 <th>رخداد</th>
                 <th>اقلام درگیر</th>
@@ -1110,8 +1127,10 @@
                 data-bug-status="{{ bug.status }}"
                 {% if default_bug_filter != 'all' and bug.status != default_bug_filter %}hidden="until-found"{% endif %}
               >
-                <td><code dir="ltr">{{ bug.signature }}</code></td>
-                <td><span dir="ltr" class="mono">{{ bug.agent_name }}</span></td>
+                <td>
+                  <div><code dir="ltr">{{ bug.signature }}</code></div>
+                  <div class="muted"><span dir="ltr" class="mono">{{ bug.agent_name }}</span></div>
+                </td>
                 <td>
                   <div class="chip-list">
                     <span class="pill {{ bug.scope_pill_class }}">{{ bug.scope_label }}</span>

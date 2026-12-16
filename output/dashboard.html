@@ -330,17 +330,19 @@
 
     .pipeline-flow {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
+      overflow-x: auto;
       align-items: center;
-      gap: 8px;
-      padding: 14px 16px;
+      gap: 6px;
+      padding: 12px 16px;
       border-bottom: 1px solid var(--border);
       background-color: var(--bg-card);
     }
 
     .stage-node {
-      min-width: 108px;
-      padding: 8px 12px;
+      flex: 0 0 auto;
+      min-width: 96px;
+      padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
       background-color: var(--bg-hover);
@@ -370,10 +372,26 @@
     }
 
     .stage-arrow {
+      flex: 0 0 auto;
       color: var(--text-muted);
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
       user-select: none;
+    }
+
+    #section-bugs thead th,
+    #section-bugs tbody td {
+      padding: 8px 10px;
+    }
+
+    #section-bugs code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    #section-bugs .cmd-group {
+      flex-wrap: wrap;
+      max-width: 270px;
     }
 
     .project-outcomes {
@@ -646,7 +664,7 @@
         <a class="topnav-link" href="#section-approvals">تأییدها</a>
       </div>
       <div class="topnav-meta">
-        <span>به‌روزرسانی: <span dir="ltr" class="mono num">2026-12-16 08:59:28 UTC</span></span>
+        <span>به‌روزرسانی: <span dir="ltr" class="mono num">2026-12-16 09:04:20 UTC</span></span>
         <span>توقف قلم: <span dir="ltr" class="mono num">60m</span></span>
         <span>توقف اجرا: <span dir="ltr" class="mono num">30m</span></span>
       </div>
@@ -2561,7 +2579,7 @@ class="waiting-extra" hidden="until-found"              >
 
         <details class="sub-details" >
           <summary>
-            <span>اقلام متوقف‌شده (&gt; <span class="num">60</span> دقیقه)</span>
+            <span>اقلام متوقف‌شده (بیش از <span class="num">60</span> دقیقه)</span>
             <span class="pill pill-neutral num">0</span>
           </summary>
           <div class="empty-state">هیچ قلم متوقف‌شده‌ای بیش از آستانه وجود ندارد.</div>
@@ -2569,7 +2587,7 @@ class="waiting-extra" hidden="until-found"              >
 
         <details class="sub-details" >
           <summary>
-            <span>اجراهای معطل (&gt; <span class="num">30</span> دقیقه)</span>
+            <span>اجراهای معطل (بیش از <span class="num">30</span> دقیقه)</span>
             <span class="pill pill-neutral num">0</span>
           </summary>
           <div class="empty-state">هیچ اجرای معطلی بیش از آستانه وجود ندارد.</div>
@@ -2620,8 +2638,7 @@ class="waiting-extra" hidden="until-found"              >
           <table>
             <thead>
               <tr>
-                <th>امضای باگ</th>
-                <th>ایجنت</th>
+                <th>امضای باگ و ایجنت</th>
                 <th>پروژه‌ها و دامنه</th>
                 <th>رخداد</th>
                 <th>اقلام درگیر</th>
@@ -2634,8 +2651,10 @@ class="waiting-extra" hidden="until-found"              >
               <tr
                 data-bug-status="open"
               >
-                <td><code dir="ltr">validate_source:untrusted_source</code></td>
-                <td><span dir="ltr" class="mono">validate_source</span></td>
+                <td>
+                  <div><code dir="ltr">validate_source:untrusted_source</code></div>
+                  <div class="muted"><span dir="ltr" class="mono">validate_source</span></div>
+                </td>
                 <td>
                   <div class="chip-list">
                     <span class="pill pill-warn">تک‌پروژه‌ای — اشکال داده</span>
@@ -2661,8 +2680,10 @@ class="waiting-extra" hidden="until-found"              >
               <tr
                 data-bug-status="open"
               >
-                <td><code dir="ltr">ingest_telegram:empty_text</code></td>
-                <td><span dir="ltr" class="mono">ingest_telegram</span></td>
+                <td>
+                  <div><code dir="ltr">ingest_telegram:empty_text</code></div>
+                  <div class="muted"><span dir="ltr" class="mono">ingest_telegram</span></div>
+                </td>
                 <td>
                   <div class="chip-list">
                     <span class="pill pill-warn">تک‌پروژه‌ای — اشکال داده</span>
